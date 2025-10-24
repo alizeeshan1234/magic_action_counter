@@ -5,18 +5,15 @@ use ephemeral_rollups_sdk::ephem::commit_and_undelegate_accounts;
 use ephemeral_rollups_sdk::ephem::{MagicInstructionBuilder, MagicAction, CallHandler, CommitType};
 use ephemeral_rollups_sdk::{ActionArgs, ShortAccountMeta};
 use anchor_lang::Discriminator;
-use ephemeral_rollups_sdk::consts::EXTERNAL_CALL_HANDLER_DISCRIMINATOR;
 
-declare_id!("EB2ZmJsE98WLqg41V5PcJ8USgm2XD381eN7xcDyjbYeV");
+declare_id!("4b7DtZ4zcnkV1coYBLDTuspjzjBdACoAYjjiTwytQR6W");
 
 pub const TEST_PDA_SEED: &[u8] = b"test-pda";
 pub const LEADERBOARD_SEED: &[u8] = b"leaderboard";
 
 #[ephemeral]
 #[program]
-pub mod magic_action_example {
-    use ephemeral_rollups_sdk::ephem::commit_accounts;
-
+pub mod magic_actions {
     use super::*;
 
     pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
@@ -36,8 +33,6 @@ pub mod magic_action_example {
         Ok(())
     }
 
-    // Since this is an unchecked account, we need to manually deserialize the counter account.
-    #[instruction(discriminator = &EXTERNAL_CALL_HANDLER_DISCRIMINATOR)]
     pub fn update_leaderboard(ctx: Context<UpdateLeaderboard>) -> Result<()> {
         let leaderboard = &mut ctx.accounts.leaderboard;
         let counter_info = &mut ctx.accounts.counter.to_account_info();
@@ -64,20 +59,6 @@ pub mod magic_action_example {
         Ok(())
     }
 
-    pub fn commit_counter_accounts(ctx: Context<CommitCounter>) -> Result<()> {
-
-        commit_accounts(
-            &ctx.accounts.payer, 
-            vec![&ctx.accounts.counter.to_account_info()], 
-            &ctx.accounts.magic_context, 
-            &ctx.accounts.magic_program
-        )?;
-
-        msg!("Accounts Commited to On-chain Successfully!");
-
-        Ok(())
-    }
-
     pub fn undelegate(ctx: Context<UndelegateCounter>) -> Result<()> {
         commit_and_undelegate_accounts(
             &ctx.accounts.payer,
@@ -89,13 +70,12 @@ pub mod magic_action_example {
     }
 
     pub fn commit_and_update_leaderboard(ctx: Context<CommitAndUpdateLeaderboard>) -> Result<()> {
-
         let instruction_data = anchor_lang::InstructionData::data(
             &crate::instruction::UpdateLeaderboard {}
         );
 
         let action_args = ActionArgs {
-            escrow_index: 1,
+            escrow_index: 0,
             data: instruction_data,
         };
         
@@ -152,15 +132,14 @@ pub struct Increment<'info> {
 
 #[derive(Accounts)]
 pub struct UpdateLeaderboard<'info> {
-    #[account(mut)]
-    /// CHECK: the correct pda - this will be moved to the end in the future, meaning you can omit this unless needed
-    pub escrow: UncheckedAccount<'info>,
-    /// CHECK: the correct pda - this will be moved to the end in the future, meaning you can omit this unless needed
-    pub escrow_auth: UncheckedAccount<'info>,
     #[account(mut, seeds = [LEADERBOARD_SEED], bump)]
     pub leaderboard: Account<'info, Leaderboard>,
     /// CHECK: Your program ID
     pub counter: UncheckedAccount<'info>,
+    /// CHECK: the correct pda - this will be moved to the end in the future, meaning you can omit this unless needed
+    pub escrow: UncheckedAccount<'info>,
+    /// CHECK: the correct pda - this will be moved to the end in the future, meaning you can omit this unless needed
+    pub escrow_auth: UncheckedAccount<'info>,
 }
 
 #[delegate]
@@ -196,21 +175,6 @@ pub struct CommitAndUpdateLeaderboard<'info> {
 
     /// CHECK: Your program ID
     pub program_id: AccountInfo<'info>,
-}
-
-#[commit]
-#[derive(Accounts)]
-pub struct CommitCounter<'info> {
-    #[account(mut)]
-    pub payer: Signer<'info>,
-
-    #[account(
-        mut, 
-        seeds = [TEST_PDA_SEED], 
-        bump
-    )]
-    pub counter: Account<'info, Counter>,
-
 }
 
 #[account]

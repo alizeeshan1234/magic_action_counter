@@ -6,7 +6,7 @@ resolution = true
 skip-lint = false
 
 [programs.devnet]
-magic_action_example = "EB2ZmJsE98WLqg41V5PcJ8USgm2XD381eN7xcDyjbYeV"
+magic_action_example = "4b7DtZ4zcnkV1coYBLDTuspjzjBdACoAYjjiTwytQR6W"
 
 [registry]
 url = "https://api.apr.dev"
